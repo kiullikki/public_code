@@ -10,6 +10,17 @@ permissions:
   contents: read
 
 jobs:
+  dockerfile:
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install Trivy
+        run: curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin
+
+      - name: Scan Dockerfile for HIGH findings
+        run: trivy config --severity HIGH --exit-code 1 ./Dockerfile
   test:
     runs-on: ubuntu-latest
     steps:
@@ -50,7 +61,7 @@ jobs:
 
   publish:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: [test, compat]
+    needs: [test, compat, dockerfile]
     runs-on: ubuntu-latest
     permissions:
       contents: read
